@@ -1,0 +1,90 @@
+// Prisma schema for Prop-Manager MVP
+// Run: npx prisma migrate dev --name init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id             String   @id @default(cuid())
+  name           String
+  email          String?  @unique
+  phone          String?
+  unitId         String?
+  createdAt      DateTime @default(now())
+  leases         Lease[]
+  invoices       Invoice[]
+  communications Communication[]
+}
+
+model Lease {
+  id         String   @id @default(cuid())
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  tenantId   String
+  startDate  DateTime
+  endDate    DateTime?
+  rentAmount Int
+  dueDay     Int       // 1-28 typical
+  invoices   Invoice[]
+  createdAt  DateTime  @default(now())
+}
+
+model Invoice {
+  id          String      @id @default(cuid())
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  tenantId    String
+  lease       Lease?      @relation(fields: [leaseId], references: [id])
+  leaseId     String?
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Int         // in minor units (e.g., cents)
+  dueDate     DateTime
+  status      InvoiceStatus @default(PENDING)
+  payments    Payment[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  communications Communication[]
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELED
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id])
+  invoiceId     String
+  provider      String   // stripe | paystack | flutterwave
+  providerTxnId String   @unique
+  amount        Int
+  currency      String   @default("usd")
+  fee           Int?     // minor units
+  status        String
+  method        String?
+  createdAt     DateTime @default(now())
+}
+
+model Communication {
+  id          String   @id @default(cuid())
+  tenant      Tenant?  @relation(fields: [tenantId], references: [id])
+  tenantId    String?
+  invoice     Invoice? @relation(fields: [invoiceId], references: [id])
+  invoiceId   String?
+  channel     String   // email | sms | whatsapp
+  subject     String?
+  body        String
+  provider    String
+  providerMsgId String?
+  status      String
+  sentAt      DateTime?
+  meta        Json?
+  createdAt   DateTime @default(now())
+}

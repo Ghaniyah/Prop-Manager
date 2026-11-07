@@ -21,7 +21,6 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { useToast } from "@/hooks/use-toast" // We might need to install toast later, for now we console.log
 
 // 1. Define the Schema (The Rules)
 const formSchema = z.object({
@@ -34,7 +33,7 @@ const formSchema = z.object({
   property: z.string().min(1, {
     message: "Property Unit is required.",
   }),
-  amount: z.coerce.number().min(1, {
+  amount: z.number().min(1, {
     message: "Rent amount must be a positive number.",
   }),
   status: z.enum(["active", "late", "vacated"]),
@@ -56,10 +55,8 @@ export function TenantForm({ setIsOpen }: { setIsOpen: (open: boolean) => void }
 
   // 4. Handle Submission
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real app, you would send 'values' to your API here.
     console.log("FORM SUBMITTED:", values)
-    alert(JSON.stringify(values, null, 2)) // Just to show you it worked
-    setIsOpen(false) // Close the modal
+    setIsOpen(false)
   }
 
   return (
@@ -120,7 +117,11 @@ export function TenantForm({ setIsOpen }: { setIsOpen: (open: boolean) => void }
                 <FormItem>
                 <FormLabel>Rent Amount ($)</FormLabel>
                 <FormControl>
-                    <Input type="number" {...field} />
+                    <Input
+                      type="number"
+                      value={field.value ?? 0}
+                      onChange={(event) => field.onChange(event.target.valueAsNumber || 0)}
+                    />
                 </FormControl>
                 <FormMessage />
                 </FormItem>
@@ -133,7 +134,7 @@ export function TenantForm({ setIsOpen }: { setIsOpen: (open: boolean) => void }
             render={({ field }) => (
                 <FormItem>
                 <FormLabel>Status</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                     <SelectTrigger>
                         <SelectValue placeholder="Select status" />
@@ -152,7 +153,7 @@ export function TenantForm({ setIsOpen }: { setIsOpen: (open: boolean) => void }
         </div>
 
         <div className="flex justify-end space-x-2 pt-4">
-            <Button variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Cancel</Button>
             <Button type="submit">Save Tenant</Button>
         </div>
       </form>
